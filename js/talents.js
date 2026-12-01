@@ -42,6 +42,212 @@ function listRecentChangesTalents(tome) {
     return Handlebars.templates.changes_talents(getData()["recent-changes"].talents);
 }
 
+// Word-level text diff for the old/new talent tables.  Only text nodes are
+// changed, so inline markup such as acronym tooltips stays intact.
+function tokenizeDiffText(text) {
+    var tokens = [], re = /\s+|[^\s]+/g, match;
+    while ((match = re.exec(text))) {
+        tokens.push({ text: match[0], start: match.index, end: re.lastIndex });
+    }
+    return tokens;
+}
+
+function computeTokenLabels(oldTokens, newTokens) {
+    var oldLabels = new Uint8Array(oldTokens.length),
+        newLabels = new Uint8Array(newTokens.length),
+        oldStart = 0, newStart = 0,
+        oldEnd = oldTokens.length, newEnd = newTokens.length,
+        i, j;
+
+    while (oldStart < oldEnd && newStart < newEnd &&
+           oldTokens[oldStart].text == newTokens[newStart].text) {
+        oldStart++;
+        newStart++;
+    }
+    while (oldEnd > oldStart && newEnd > newStart &&
+           oldTokens[oldEnd - 1].text == newTokens[newEnd - 1].text) {
+        oldEnd--;
+        newEnd--;
+    }
+
+    var n = oldEnd - oldStart, m = newEnd - newStart;
+    if (n && m && n * m <= 2000000) {
+        var dp = new Array(n + 1);
+        for (i = 0; i <= n; i++) dp[i] = new Uint32Array(m + 1);
+        for (i = n - 1; i >= 0; i--) {
+            for (j = m - 1; j >= 0; j--) {
+                dp[i][j] = oldTokens[oldStart + i].text == newTokens[newStart + j].text
+                    ? dp[i + 1][j + 1] + 1
+                    : Math.max(dp[i + 1][j], dp[i][j + 1]);
+            }
+        }
+
+        i = 0;
+        j = 0;
+        while (i < n && j < m) {
+            if (oldTokens[oldStart + i].text == newTokens[newStart + j].text) {
+                i++;
+                j++;
+            } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+                oldLabels[oldStart + i] = 1;
+                i++;
+            } else {
+                newLabels[newStart + j] = 2;
+                j++;
+            }
+        }
+        while (i < n) oldLabels[oldStart + i++] = 1;
+        while (j < m) newLabels[newStart + j++] = 2;
+    } else {
+        for (i = oldStart; i < oldEnd; i++) oldLabels[i] = 1;
+        for (j = newStart; j < newEnd; j++) newLabels[j] = 2;
+    }
+
+    // Whitespace-only changes are not interesting.
+    for (i = 0; i < oldTokens.length; i++) {
+        if (oldLabels[i] && /^\s+$/.test(oldTokens[i].text)) oldLabels[i] = 0;
+    }
+    for (j = 0; j < newTokens.length; j++) {
+        if (newLabels[j] && /^\s+$/.test(newTokens[j].text)) newLabels[j] = 0;
+    }
+
+    return { old: oldLabels, new: newLabels };
+}
+
+function tokenCharLabels(text, tokens, labels) {
+    var result = new Uint8Array(text.length), i, p;
+    for (i = 0; i < tokens.length; i++) {
+        if (!labels[i]) continue;
+        for (p = tokens[i].start; p < tokens[i].end; p++) result[p] = labels[i];
+    }
+    return result;
+}
+
+function applyTextLabels(root, labels, tagName) {
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false),
+        nodes = [], node, pos = 0, i, j, k;
+
+    while ((node = walker.nextNode())) {
+        nodes.push({ node: node, start: pos });
+        pos += node.nodeValue.length;
+    }
+
+    for (i = 0; i < nodes.length; i++) {
+        node = nodes[i].node;
+        var text = node.nodeValue,
+            start = nodes[i].start,
+            changed = false;
+
+        for (j = 0; j < text.length; j++) {
+            if (labels[start + j]) { changed = true; break; }
+        }
+        if (!changed) continue;
+
+        var fragment = document.createDocumentFragment();
+        j = 0;
+        while (j < text.length) {
+            var label = labels[start + j];
+            k = j + 1;
+            while (k < text.length && labels[start + k] == label) k++;
+            var part = text.slice(j, k);
+            if (label) {
+                var el = document.createElement(tagName);
+                el.appendChild(document.createTextNode(part));
+                fragment.appendChild(el);
+            } else {
+                fragment.appendChild(document.createTextNode(part));
+            }
+            j = k;
+        }
+        node.parentNode.replaceChild(fragment, node);
+    }
+}
+
+function diffTextContent(oldRoot, newRoot) {
+    var oldText = oldRoot.textContent || '',
+        newText = newRoot.textContent || '';
+    if (oldText == newText) return;
+
+    var oldTokens = tokenizeDiffText(oldText),
+        newTokens = tokenizeDiffText(newText),
+        labels = computeTokenLabels(oldTokens, newTokens);
+
+    applyTextLabels(oldRoot, tokenCharLabels(oldText, oldTokens, labels.old), 'del');
+    applyTextLabels(newRoot, tokenCharLabels(newText, newTokens, labels.new), 'ins');
+}
+
+function getDetailRows(dl) {
+    var rows = [], current = null;
+    for (var child = dl.firstElementChild; child; child = child.nextElementSibling) {
+        if (child.tagName == 'DT') {
+            current = { dt: child, dd: null };
+            rows.push(current);
+        } else if (child.tagName == 'DD' && current) {
+            current.dd = child;
+        }
+    }
+    return rows;
+}
+
+function detailRowKey(row) {
+    return (row.dt.textContent || '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+}
+
+function addDiffClass(el, cls) {
+    if (!el || (' ' + el.className + ' ').indexOf(' ' + cls + ' ') != -1) return;
+    el.className = el.className ? el.className + ' ' + cls : cls;
+}
+
+function highlightOldNewTable(table) {
+    var cells = table.querySelectorAll('tr > td');
+    if (cells.length < 2) return;
+
+    var oldCell = cells[0], newCell = cells[1],
+        oldDl = oldCell.querySelector('dl.dl-table'),
+        newDl = newCell.querySelector('dl.dl-table');
+
+    if (!oldDl || !newDl) {
+        diffTextContent(oldCell, newCell);
+        return;
+    }
+
+    var oldRows = getDetailRows(oldDl), newRows = getDetailRows(newDl),
+        newByKey = {}, i, j;
+
+    for (i = 0; i < newRows.length; i++) {
+        var key = detailRowKey(newRows[i]);
+        if (!newByKey[key]) newByKey[key] = [];
+        newByKey[key].push(newRows[i]);
+    }
+
+    for (i = 0; i < oldRows.length; i++) {
+        var oldRow = oldRows[i], matching = newByKey[detailRowKey(oldRow)];
+        var newRow = matching && matching.length ? matching.shift() : null;
+        if (newRow) {
+            if (oldRow.dd && newRow.dd) {
+                diffTextContent(oldRow.dd, newRow.dd);
+            }
+        } else {
+            addDiffClass(oldRow.dt, 'diff-del');
+            addDiffClass(oldRow.dd, 'diff-del-block');
+        }
+    }
+
+    for (i = 0; i < newRows.length; i++) {
+        if (newByKey[detailRowKey(newRows[i])] && newByKey[detailRowKey(newRows[i])].indexOf(newRows[i]) != -1) {
+            addDiffClass(newRows[i].dt, 'diff-ins');
+            addDiffClass(newRows[i].dd, 'diff-ins-block');
+        }
+    }
+}
+
+function highlightTalentChanges() {
+    var tables = document.querySelectorAll('table.old-new');
+    for (var i = 0; i < tables.length; i++) {
+        highlightOldNewTable(tables[i]);
+    }
+}
+
 /**Adds "Availability:" paragraphs to already rendered talent listings,
  * showing which classes can learn each talent. */
 function fillTalentAvailability(tome, category) {

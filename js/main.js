@@ -666,6 +666,7 @@ function initializeRoutes() {
             loadDataIfNeeded('changes.talents', function() {
                 document.title += ' - New in ' + getData().majorVersion;
                 $("#content").html(listChangesTalents(tome));
+                highlightTalentChanges();
 
                 enableTalentTooltips();
                 updateFinished();
@@ -680,6 +681,7 @@ function initializeRoutes() {
             loadDataIfNeeded('recent-changes.talents', function() {
                 document.title += ' - New in ' + getData().version;
                 $("#content").html(listRecentChangesTalents(tome));
+                highlightTalentChanges();
 
                 enableTalentTooltips();
                 updateFinished();

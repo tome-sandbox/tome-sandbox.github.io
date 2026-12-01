@@ -370,6 +370,30 @@ table.old-new td {
     vertical-align: top;
 }
 
+table.old-new del {
+    background-color: #f2dede;
+    color: #a94442;
+    text-decoration: line-through;
+}
+
+table.old-new ins {
+    background-color: #dff0d8;
+    color: #3c763d;
+    text-decoration: none;
+}
+
+table.old-new .diff-del,
+table.old-new .diff-del-block {
+    background-color: #f2dede;
+    color: #a94442;
+}
+
+table.old-new .diff-ins,
+table.old-new .diff-ins-block {
+    background-color: #dff0d8;
+    color: #3c763d;
+}
+
 .class-desc, .race-desc {
     position: relative;
 }
