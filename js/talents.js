@@ -103,13 +103,28 @@ function computeTokenLabels(oldTokens, newTokens) {
         for (j = newStart; j < newEnd; j++) newLabels[j] = 2;
     }
 
-    // Whitespace-only changes are not interesting.
+    // Merge whitespace between two changed tokens into the same changed run.
+    // This makes a changed phrase highlight as one block instead of separate
+    // words with unhighlighted gaps.
     for (i = 0; i < oldTokens.length; i++) {
         if (oldLabels[i] && /^\s+$/.test(oldTokens[i].text)) oldLabels[i] = 0;
     }
     for (j = 0; j < newTokens.length; j++) {
         if (newLabels[j] && /^\s+$/.test(newTokens[j].text)) newLabels[j] = 0;
     }
+    function includeInnerWhitespace(tokens, labels) {
+        for (var k = 0; k < tokens.length; k++) {
+            if (!/^\s+$/.test(tokens[k].text)) continue;
+            var p = k - 1, q = k + 1;
+            while (p >= 0 && /^\s+$/.test(tokens[p].text)) p--;
+            while (q < tokens.length && /^\s+$/.test(tokens[q].text)) q++;
+            if (p >= 0 && q < tokens.length && labels[p] && labels[p] == labels[q]) {
+                labels[k] = labels[p];
+            }
+        }
+    }
+    includeInnerWhitespace(oldTokens, oldLabels);
+    includeInnerWhitespace(newTokens, newLabels);
 
     return { old: oldLabels, new: newLabels };
 }
