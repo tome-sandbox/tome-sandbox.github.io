@@ -481,7 +481,7 @@ var versions = (function() {
     var versions = {
         DEFAULT: '1.7.6',
         ALL: [ '1.7.4', '1.7.6', 'master' ],
-        DISPLAY: { 'master': 'next' },
+        DISPLAY: {},
 
         name: function(ver) {
             return versions.DISPLAY[ver] || ver;
