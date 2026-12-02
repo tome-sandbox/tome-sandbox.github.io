@@ -73,32 +73,91 @@ function updateNav() {
 }
 
 
-/**True when the site uses the single-column, naturally scrolling layout. */
-function isMobileLayout()
-{
-    return window.matchMedia && window.matchMedia('(max-width: 991px)').matches;
-}
-
-/**Scrolls the active pane back to the top. */
 function scrollToTop()
 {
-    if (isMobileLayout()) {
-        window.scrollTo(0, 0);
-    } else {
-        $("#content-container").scrollTop(0);
-    }
+    window.scrollTo(0, 0);
 }
 
 function scrollToId()
 {
-    var $hash = $(locationHashNoQuery().replace(/\//g, '\\/'));
-    if ($hash.length) {
-        if (isMobileLayout()) {
-            // The mobile layout scrolls the document instead of the content pane.
-            window.scrollTo(0, Math.max(0, $hash.offset().top));
-        } else {
-            $("#content-container").scrollTop($("#content-container").scrollTop() + $hash.offset().top);
+    var id = locationHashNoQuery().replace(/^#/, '');
+    if (!id) return;
+
+    try {
+        id = decodeURIComponent(id);
+    } catch (e) {
+        // Use the raw hash if it isn't valid percent-encoding.
+    }
+
+    var target = document.getElementById(id);
+    if (target && target.scrollIntoView) {
+        target.scrollIntoView();
+    }
+}
+
+var nav_state = { section: null, active: null };
+
+/**Renders the browse navigation for a section from the current data.
+ *
+ * `active` identifies the branch to expand, for example
+ * { category: 'corruption' }, { cls: 'mage' }, or { race: 'human' }.
+ */
+function renderNav(section, active)
+{
+    active = active || {};
+    nav_state = { section: section || null, active: active };
+
+    var $nav = $("#side-nav");
+    if (!section || !getData()) {
+        $nav.empty();
+        return;
+    }
+
+    if (section === 'talents') {
+        $nav.html(Handlebars.templates.talent_by_type_nav(getData()));
+        if (active.category) {
+            fillNavTalents(tome, active.category);
+            showCollapsed("#nav-" + toHtmlId(active.category));
         }
+    } else if (section === 'classes') {
+        $nav.html(Handlebars.templates.class_nav(getData().classes));
+        if (active.cls) {
+            showCollapsed("#nav-" + toHtmlId(active.cls));
+        }
+    } else if (section === 'races') {
+        $nav.html(Handlebars.templates.race_nav(getData().races));
+        if (active.race) {
+            showCollapsed("#nav-" + toHtmlId(active.race));
+        }
+    } else {
+        $nav.empty();
+        return;
+    }
+
+    markActiveNav();
+}
+
+function markActiveNav()
+{
+    var hash = locationHashNoQuery(),
+        best = null,
+        best_length = -1;
+
+    $("#side-nav a").removeClass("active").each(function() {
+        var href = $(this).attr("href").replace(/\?.*/, "");
+        if (href === hash) {
+            best = $(this);
+            best_length = Infinity;
+            return false;
+        }
+        if (hash.indexOf(href + "/") === 0 && href.length > best_length) {
+            best = $(this);
+            best_length = href.length;
+        }
+    });
+
+    if (best) {
+        best.addClass("active");
     }
 }
 
@@ -139,56 +198,6 @@ function showCollapsed(html_id, disable_transitions)
     // for us (unless, presumably, we use data-parent for full-blown accordion
     // behavior, and I don't really want to do that).
     $("[data-target=" + html_id + "]").removeClass('collapsed');
-}
-
-/**Gets the HTML IDs of currently expanded collapsed items. */
-function getExpandedIds()
-{
-    return $.map($(".collapse.in"), function(n, i) {
-        return n.id;
-    });
-}
-
-function expandIds(id_list, disable_transitions)
-{
-    for (var i = 0; i < id_list.length; i++) {
-        showCollapsed(id_list[i], disable_transitions);
-    }
-}
-
-// List of collapsible IDs which are currently expanded, so that we can
-// maintain expanded/collapsed state when switching versions.
-var prev_expanded = null;
-
-function updateFinished() {
-    if (prev_expanded) {
-        expandIds(prev_expanded, true);
-        prev_expanded = null;
-    }
-}
-
-function makeStickyHeader($header, $container)
-{
-    var header_top = $header.children('h1').offset().top;
-
-    // Making the header sticky (fixed/absolute position) removes it from
-    // layout, causing content to jump up.  To prevent this, create an empty
-    // placeholder div that takes up the same space as the non-sticky
-    // header.
-    var $placeholder = $("<div class='sticky-placeholder'></div>").hide().css('height', $header.outerHeight(true) + 'px').insertAfter($header);
-
-    $container.scroll(function() {
-        if ($container.scrollTop() > header_top) {
-            // Standard approach to sticky header is position: fixed.
-            // That's hard to make work with our two-column, padding/margin
-            // design, so manually set positioning instead.
-            $header.addClass('sticky').css('top', $container.scrollTop() + 'px');
-            $placeholder.show();
-        } else {
-            $header.removeClass('sticky').css('top', '');
-            $placeholder.hide();
-        }
-    });
 }
 
 var options = {
@@ -487,20 +496,10 @@ var typeahead = (function() {
 var versions = (function() {
     var $_dropdown;
 
-    // List of collapsible IDs which are currently expanded, so that we can
-    // maintain expanded/collapsed state when switching versions.
-
     function onChange() {
         $_dropdown.val(versions.current);
 
-        // Hack: If version changes, then save what IDs are expanded so
-        // we can restore their state after we recreate them for the
-        // new version, and also assume that the side nav needs to be
-        // refreshed.  (This is a hack because it ties the versions
-        // module too closely to our DOM organization.)
-        prev_expanded = getExpandedIds();
-        $("#side-nav").html("");
-
+        // The route will re-render the navigation for the new version.
         updateNav();
         typeahead.update(versions.current);
     }
@@ -594,9 +593,7 @@ var masteries = (function() {
     function onChange() {
         $_dropdown.val(masteries.current);
 
-        prev_expanded = getExpandedIds();
-        $("#side-nav").html("");
-
+        // The route will re-render the navigation for the new mastery.
         updateNav();
     }
 
@@ -665,10 +662,72 @@ var masteries = (function() {
 }());
 
 var routes,
-    load_nav_data_handler,
     base_title = document.title;
 
 function initializeRoutes() {
+    function showTalentCategory(category, query, talent_id) {
+        versions.update(query);
+        document.title = base_title + ' - Talents - ' + toTitleCase(category);
+        setActiveNav("#talents");
+        scrollToTop();
+
+        loadDataIfNeeded('talents.' + category, function() {
+            renderNav('talents', { category: category });
+            $("#content").html(listTalents(tome, category));
+
+            if (talent_id) {
+                showCollapsed("#collapse-" + toHtmlId(talent_id), true);
+            }
+
+            // Manually initialize .collapse; if we don't, then the first
+            // click on Hide All will actually expand all.
+            // See https://github.com/twbs/bootstrap/issues/5859
+            $(".talent-details.collapse").collapse({toggle: false});
+
+            enableTalentTooltips();
+            scrollToId();
+            fillTalentAvailability(tome, category);
+        });
+    }
+
+    function showRace(r, query) {
+        versions.update(query);
+        setActiveNav("#races");
+        scrollToTop();
+
+        loadRacesIfNeeded(function() {
+            var data = getData();
+            renderNav('races', { race: r });
+
+            if (!data.races.races_by_id[r]) {
+                handleUnknownRace(tome, r);
+                return;
+            }
+
+            document.title = base_title + ' - Races - ' +
+                data.races.races_by_id[r].display_name;
+
+            $("#content").html(listRaces(tome, r));
+            scrollToId();
+        });
+    }
+
+    function showClass(cls, query) {
+        versions.update(query);
+        setActiveNav("#classes");
+        scrollToTop();
+
+        loadClassesIfNeeded(function() {
+            renderNav('classes', { cls: cls });
+            document.title = base_title + ' - Classes - ' +
+                getData().classes.classes_by_id[cls].display_name;
+
+            $("#content").html(listClasses(tome, cls));
+            scrollToId();
+            fillClassTalents(tome, cls);
+        });
+    }
+
     routes = {
 
         // Default route.
@@ -677,8 +736,8 @@ function initializeRoutes() {
             document.title = base_title;
             setActiveNav();
 
+            renderNav(null);
             $("#content").html($("#news").html());
-            $("#side-nav").html('');
         }),
 
         // Updates for previous versions of the site.
@@ -687,31 +746,43 @@ function initializeRoutes() {
         }),
 
         changes_talents: crossroads.addRoute('changes/talents:?query:', function(query) {
-            routes.talents.matched.dispatch(query);
-
+            versions.update(query);
+            setActiveNav("#talents");
             scrollToTop();
-            loadDataIfNeeded('changes.talents', function() {
-                document.title += ' - New in ' + getData().majorVersion;
-                $("#content").html(listChangesTalents(tome));
-                highlightTalentChanges();
 
-                enableTalentTooltips();
-                updateFinished();
+            loadDataIfNeeded('', function() {
+                renderNav('talents');
+                $("#content").html($("#news").html());
+
+                loadDataIfNeeded('changes.talents', function() {
+                    document.title = base_title + ' - Talents - New in ' +
+                        getData().majorVersion;
+                    $("#content").html(listChangesTalents(tome));
+                    highlightTalentChanges();
+
+                    enableTalentTooltips();
+                });
             });
         }),
 
         recent_changes_talents: crossroads.addRoute('recent-changes/talents:?query:', function(query) {
             // FIXME: Remove duplication with changes_talents route
-            routes.talents.matched.dispatch(query);
-
+            versions.update(query);
+            setActiveNav("#talents");
             scrollToTop();
-            loadDataIfNeeded('recent-changes.talents', function() {
-                document.title += ' - New in ' + getData().version;
-                $("#content").html(listRecentChangesTalents(tome));
-                highlightTalentChanges();
 
-                enableTalentTooltips();
-                updateFinished();
+            loadDataIfNeeded('', function() {
+                renderNav('talents');
+                $("#content").html($("#news").html());
+
+                loadDataIfNeeded('recent-changes.talents', function() {
+                    document.title = base_title + ' - Talents - New in ' +
+                        getData().version;
+                    $("#content").html(listRecentChangesTalents(tome));
+                    highlightTalentChanges();
+
+                    enableTalentTooltips();
+                });
             });
         }),
 
@@ -720,87 +791,37 @@ function initializeRoutes() {
             document.title = base_title + ' - Talents';
             setActiveNav("#talents");
 
-            if (!$("#nav-talents").length) {
-                loadDataIfNeeded('', function() {
-                    $("#side-nav").html(navTalents(tome));
-                    load_nav_data_handler = loadNavTalents;
-                    $("#content").html($("#news").html());
-                });
-            }
-        }),
-
-        talents_category: crossroads.addRoute("talents/{category}:?query:", function(category, query) {
-            routes.talents.matched.dispatch(query);
-            document.title += ' - ' + toTitleCase(category);
-
-            scrollToTop();
-            loadDataIfNeeded('talents.' + category, function() {
-                var this_nav = "#nav-" + category;
-                showCollapsed(this_nav);
-
-                fillNavTalents(tome, category);
-                $("#content").html(listTalents(tome, category));
-                scrollToId();
-
-                // Manually initialize .collapse; if we don't, then the first
-                // click on Hide All will actually expand all.
-                // See https://github.com/twbs/bootstrap/issues/5859
-                $(".talent-details.collapse").collapse({toggle: false});
-
-                enableTalentTooltips();
-
-                fillTalentAvailability(tome, category);
-                updateFinished();
+            loadDataIfNeeded('', function() {
+                renderNav('talents');
+                $("#content").html($("#news").html());
             });
         }),
 
+        talents_category: crossroads.addRoute("talents/{category}:?query:", function(category, query) {
+            showTalentCategory(category, query);
+        }),
+
         talents_category_type: crossroads.addRoute("talents/{category}/{type}:?query:", function(category, type, query) {
-            routes.talents_category.matched.dispatch(category, query);
+            showTalentCategory(category, query);
         }),
 
         talents_category_type_id: crossroads.addRoute("talents/{category}/{type}/{talent_id}:?query:", function(category, type, talent_id, query) {
-            // TODO: scrollToId not yet working for talent_id links, and talent_id links aren't yet published
-            routes.talents_category.matched.dispatch(category, query);
+            showTalentCategory(category, query, talent_id);
         }),
 
         races: crossroads.addRoute('races:?query:', function(query) {
             versions.update(query);
-            document.title += ' - Races';
+            document.title = base_title + ' - Races';
             setActiveNav("#races");
 
-            if (!$("#nav-races").length) {
-                loadRacesIfNeeded(function() {
-                    $("#side-nav").html(navRaces(tome));
-                    load_nav_data_handler = false;
-                    $("#content").html($("#news").html());
-                });
-            }
+            loadRacesIfNeeded(function() {
+                renderNav('races');
+                $("#content").html($("#news").html());
+            });
         }),
 
         races_race: crossroads.addRoute("races/{r}:?query:", function(r, query) {
-            versions.update(query);
-
-            loadRacesIfNeeded(function() {
-                routes.races.matched.dispatch(query);
-
-                var data = getData();
-                if (!data.races.races_by_id[r]) {
-                    handleUnknownRace(tome, r);
-                    return;
-                }
-
-                document.title += ' - ' + data.races.races_by_id[r].display_name;
-
-                scrollToTop();
-
-                var this_nav = "#nav-" + r;
-                showCollapsed(this_nav);
-
-                $("#content").html(listRaces(tome, r));
-                scrollToId();
-
-                updateFinished();
-            });
+            showRace(r, query);
         }),
 
         races_race_subrace: crossroads.addRoute("races/{r}/{subrace}:?query:", function(r, subrace, query) {
@@ -809,37 +830,17 @@ function initializeRoutes() {
 
         classes: crossroads.addRoute('classes:?query:', function(query) {
             versions.update(query);
-            document.title += ' - Classes';
+            document.title = base_title + ' - Classes';
             setActiveNav("#classes");
 
-            if (!$("#nav-classes").length) {
-                loadClassesIfNeeded(function() {
-                    $("#side-nav").html(navClasses(tome));
-                    load_nav_data_handler = false;
-                    $("#content").html($("#news").html());
-                });
-            }
+            loadClassesIfNeeded(function() {
+                renderNav('classes');
+                $("#content").html($("#news").html());
+            });
         }),
 
         classes_class: crossroads.addRoute("classes/{cls}:?query:", function(cls, query) {
-            versions.update(query);
-
-            loadClassesIfNeeded(function() {
-                routes.classes.matched.dispatch(query);
-                document.title += ' - ' + getData().classes.classes_by_id[cls].display_name;
-
-                scrollToTop();
-
-                var this_nav = "#nav-" + cls;
-                showCollapsed(this_nav);
-
-                $("#content").html(listClasses(tome, cls));
-                scrollToId();
-
-                fillClassTalents(tome, cls);
-
-                updateFinished();
-            });
+            showClass(cls, query);
         }),
 
         classes_class_subclass: crossroads.addRoute("classes/{cls}/{subclass}:?query:", function(cls, subclass, query) {
@@ -848,8 +849,7 @@ function initializeRoutes() {
     };
 
     function parseHash(new_hash, old_hash) {
-        // On mobile the side navigation sits above the content, so hide it
-        // whenever we navigate to a new page.
+        // The mobile browse panel overlays the page; close it on navigation.
         closeMobileNav();
 
         if (!versions.redirectMasterToDefault()) {
@@ -876,11 +876,6 @@ function loadData(data_file, success) {
     }).success(success);
     // FIXME: Error handling
 }
-
-/**Handler for expanding nav items. Takes a jQuery element that's being
- * expanded and does any on-demand loading of the data for that nav item.
- */
-load_nav_data_handler = false;
 
 // In-progress top-level ("tome") loads, keyed by version and mastery.  Several
 // routes can ask for data before the first request has completed; sharing the
@@ -983,16 +978,6 @@ $(function() {
     $(document).ajaxStart(function() { $("html").addClass("wait"); });
     $(document).ajaxStop(function() { $("html").removeClass("wait"); });
 
-    $("#side-nav-container .page-header").height($("#content-header").height());
-
-    // Toggle the mobile "Browse" navigation.
-    $("html").on("click", ".mobile-browse-toggle", function(e) {
-        e.preventDefault();
-        var open = !$("body").hasClass("mobile-nav-open");
-        $("body").toggleClass("mobile-nav-open", open);
-        $(this).attr("aria-expanded", open ? "true" : "false");
-    });
-
     // Clicking on a ".clickable" element triggers the <a> within it.
     $("html").on("click", ".clickable", function(e) {
         if (e.target.nodeName == 'A') {
@@ -1004,22 +989,50 @@ $(function() {
         $(this).find('a').click();
     });
 
+    // Mobile browse panel.
+    $("html").on("click", ".mobile-browse-toggle", function(e) {
+        e.preventDefault();
+        var open = !$("body").hasClass("mobile-nav-open");
+        $("body").toggleClass("mobile-nav-open", open);
+        $(this).attr("aria-expanded", open ? "true" : "false");
+    });
+
+    $("#side-nav-container").on("click", ".side-nav-close", closeMobileNav);
+    $("#nav-backdrop").on("click", closeMobileNav);
+    $(document).on("keydown", function(e) {
+        if (e.key === "Escape") {
+            closeMobileNav();
+        }
+    });
+
     // Hack: Clicking the expand / collapse within an <a> doesn't trigger the <a>.
     $("#side-nav").on("click", ".dropdown", function(e) {
         e.preventDefault();
     });
 
+    // Talent categories are loaded on demand the first time they're expanded.
     $("#side-nav").on("shown.bs.collapse", ".collapse", function(e) {
-        if (load_nav_data_handler) {
-            load_nav_data_handler($(this));
+        if (nav_state.section !== 'talents') {
+            return;
         }
+
+        var category = this.id.replace(/^nav-/, ''),
+            talents = getData() && getData().talents;
+
+        if (talents && talents[category]) {
+            return;
+        }
+
+        loadDataIfNeeded('talents.' + category, function() {
+            fillNavTalents(tome, category);
+            markActiveNav();
+        });
     });
 
     $("html").on("error", "img", function() {
         $(this).hide();
     });
 
-    makeStickyHeader($("#content-header"), $("#content-container"));
     enableExpandCollapseAll();
     versions.init($(".ver-dropdown"), $(".ver-dropdown-container"));
     masteries.init($(".mastery-dropdown"), $(".mastery-dropdown-container"));

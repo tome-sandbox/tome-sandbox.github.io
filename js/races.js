@@ -38,10 +38,6 @@ function fixupRaces(tome) {
     data.fixups.races = true;
 }
 
-function navRaces(tome) {
-    return Handlebars.templates.race_nav(getData().races);
-}
-
 function listRaces(tome, r) {
     return Handlebars.templates.race(getData().races.races_by_id[r]);
 }
@@ -57,7 +53,7 @@ function loadRacesIfNeeded(success) {
 function handleUnknownRace(tome, r) {
     document.title += ' - ' + toTitleCase(r);
 
-    $("#content-container").scrollTop(0);
+    scrollToTop();
 
     $("#content").html('<div class="alert alert-warning">The ' + escapeHtml(r) + ' race does not exist in ToME ' + versions.name(versions.current) + '.</div>');
 }

@@ -5,17 +5,6 @@ function talentImgError(image) {
     return true;
 }
 
-function navTalents(tome) {
-    return Handlebars.templates.talent_by_type_nav(getData());
-}
-
-function loadNavTalents($el) {
-   var category = $el.attr('id').replace('nav-', '');
-   loadDataIfNeeded('talents.' + category, function() {
-        fillNavTalents(tome, category);
-   });
-}
-
 function fillNavTalents(tome, category) {
     var $el = $("#nav-" + category),
         talent_types = getData().talents[category];

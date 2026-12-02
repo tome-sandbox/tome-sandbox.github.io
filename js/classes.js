@@ -28,10 +28,6 @@ function fixupClasses(tome) {
     data.fixups.classes = true;
 }
 
-function navClasses(tome) {
-    return Handlebars.templates.class_nav(getData().classes);
-}
-
 function listClasses(tome, cls) {
     return Handlebars.templates.class(getData().classes.classes_by_id[cls]);
 }

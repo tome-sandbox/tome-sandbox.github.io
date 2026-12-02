@@ -50,12 +50,16 @@
             <p class="chromeframe">You are using an <strong>outdated</strong> browser. Please <a href="http://browsehappy.com/">upgrade your browser</a> or <a href="http://www.google.com/chromeframe/?redirect=true">activate Google Chrome Frame</a> to improve your experience.</p>
         <![endif]-->
 
-        <div id="side-nav-container" class="col-md-2">
-            <div class="page-header"></div>
+        <nav id="side-nav-container" aria-label="Browse">
+            <div class="side-nav-header">
+                <span>Browse</span>
+                <button type="button" class="side-nav-close close" aria-label="Close browse menu">&times;</button>
+            </div>
             <div id="side-nav"></div>
-        </div>
+        </nav>
+        <div id="nav-backdrop"></div>
 
-        <div id="content-container" class="col-md-10">
+        <div id="content-container">
             <div id="content-header" class="page-header">
                 <h1><a href="#">ToME Tips</a></h1>
 
