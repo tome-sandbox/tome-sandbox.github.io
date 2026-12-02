@@ -851,6 +851,11 @@ function loadData(data_file, success) {
  */
 load_nav_data_handler = false;
 
+// In-progress top-level ("tome") loads, keyed by version and mastery.  Several
+// routes can ask for data before the first request has completed; sharing the
+// in-progress request avoids loading (and overwriting) the same data twice.
+var root_loads = {};
+
 /**Loads a section of JSON data into the tome object if needed, then executes
  * the success function handler.
  *
@@ -859,11 +864,20 @@ load_nav_data_handler = false;
  * success(tome.talents.chronomancy).
  */
 function loadDataIfNeeded(data_file, success) {
-    var parts, last_part, tome_part;
+    var parts, last_part, tome_part,
+        data_key = versions.current + '-' + masteries.current;
 
     // Special case: No data has been loaded at all.
     // Load top-level data, then reissue the request.
     if (!getData()) {
+        if (root_loads[data_key]) {
+            root_loads[data_key].push(function() {
+                loadDataIfNeeded(data_file, success);
+            });
+            return;
+        }
+
+        root_loads[data_key] = [];
         loadData('tome', function(data) {
             data.hasMajorChanges = versions.asMajor(data.version) != versions.asMajor(versions.ALL[0]);
             data.hasMinorChanges = data.version != versions.ALL[0] &&
@@ -875,8 +889,15 @@ function loadDataIfNeeded(data_file, success) {
 
             data.fixups = {};
 
-            tome[versions.current + '-' + masteries.current] = data;
+            tome[data_key] = data;
+
+            var callbacks = root_loads[data_key];
+            delete root_loads[data_key];
+
             loadDataIfNeeded(data_file, success);
+            for (var i = 0; i < callbacks.length; i++) {
+                callbacks[i]();
+            }
         });
         return;
     }
