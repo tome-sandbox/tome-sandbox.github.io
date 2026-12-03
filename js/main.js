@@ -272,7 +272,7 @@ function enableTalentTooltips() {
 }
 
 Handlebars.registerHelper('tome_git_url', function() {
-    return 'http://git.net-core.org/tome/t-engine4';
+    return 'https://github.com/MrAwesome/te4-mirror';
 });
 
 ///Iterates over properties, sorted. Based on http://stackoverflow.com/a/9058854/25507.
