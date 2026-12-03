@@ -95,7 +95,7 @@ function scrollToId()
     }
 }
 
-var nav_state = { section: null, active: null };
+var nav_state = { section: null, active: null, data_key: null };
 
 /**Renders the browse navigation for a section from the current data.
  *
@@ -105,33 +105,42 @@ var nav_state = { section: null, active: null };
 function renderNav(section, active)
 {
     active = active || {};
-    nav_state = { section: section || null, active: active };
 
-    var $nav = $("#side-nav");
+    var $nav = $("#side-nav"),
+        data_key = versions.current + '-' + masteries.current,
+        rebuild = nav_state.section !== section ||
+            nav_state.data_key !== data_key ||
+            !$nav.children().length;
+
+    nav_state = { section: section || null, active: active, data_key: data_key };
+
     if (!section || !getData()) {
         $nav.empty();
         return;
     }
 
-    if (section === 'talents') {
-        $nav.html(Handlebars.templates.talent_by_type_nav(getData()));
-        if (active.category) {
-            fillNavTalents(tome, active.category);
-            showCollapsed("#nav-" + toHtmlId(active.category));
+    // Keep the existing nav DOM when only the active route changed.  Rebuilding
+    // it destroys open branches, which makes them flash closed and re-open.
+    if (rebuild) {
+        if (section === 'talents') {
+            $nav.html(Handlebars.templates.talent_by_type_nav(getData()));
+        } else if (section === 'classes') {
+            $nav.html(Handlebars.templates.class_nav(getData().classes));
+        } else if (section === 'races') {
+            $nav.html(Handlebars.templates.race_nav(getData().races));
+        } else {
+            $nav.empty();
+            return;
         }
-    } else if (section === 'classes') {
-        $nav.html(Handlebars.templates.class_nav(getData().classes));
-        if (active.cls) {
-            showCollapsed("#nav-" + toHtmlId(active.cls));
-        }
-    } else if (section === 'races') {
-        $nav.html(Handlebars.templates.race_nav(getData().races));
-        if (active.race) {
-            showCollapsed("#nav-" + toHtmlId(active.race));
-        }
-    } else {
-        $nav.empty();
-        return;
+    }
+
+    if (section === 'talents' && active.category) {
+        fillNavTalents(tome, active.category);
+        showCollapsed("#nav-" + toHtmlId(active.category));
+    } else if (section === 'classes' && active.cls) {
+        showCollapsed("#nav-" + toHtmlId(active.cls));
+    } else if (section === 'races' && active.race) {
+        showCollapsed("#nav-" + toHtmlId(active.race));
     }
 
     markActiveNav();
@@ -736,8 +745,13 @@ function initializeRoutes() {
             document.title = base_title;
             setActiveNav();
 
-            renderNav(null);
             $("#content").html($("#news").html());
+
+            // The home page has no section of its own, so show the Talents tree
+            // as the default Browse content.
+            loadDataIfNeeded('', function() {
+                renderNav('talents');
+            });
         }),
 
         // Updates for previous versions of the site.

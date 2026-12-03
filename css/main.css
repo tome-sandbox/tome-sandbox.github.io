@@ -704,10 +704,11 @@ table.old-new .diff-ins-block {
         display: none;
     }
 
+    /* Let the toolbar stick to the viewport without making the whole,
+     * tall mobile header sticky. */
     #content-header
     {
-        position: static;
-        margin-top: 0;
+        display: contents;
     }
 
     .page-header h1
@@ -718,8 +719,13 @@ table.old-new .diff-ins-block {
 
     .header-tools
     {
-        position: static;
-        padding-bottom: 10px;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        margin: 0 -15px;
+        padding: 8px 15px;
+        border-bottom: 1px solid #1c1e22;
+        background: #272b30;
     }
 
     .mobile-browse-toggle
@@ -731,7 +737,7 @@ table.old-new .diff-ins-block {
     a.anchor,
     #content a[id^="talents/"]
     {
-        scroll-margin-top: 10px;
+        scroll-margin-top: 70px;
     }
 }
 
