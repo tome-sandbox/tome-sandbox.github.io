@@ -1733,10 +1733,20 @@ $(function() {
             return;
         }
         if ($toggle.length) {
+            var target = $toggle.attr("data-target");
+
+            // In the talent tree, clicking an already-expanded category
+            // collapses it instead of navigating to the category page.
+            if (target && $link.closest("#nav-talents").length &&
+                    $(target).hasClass("in")) {
+                e.preventDefault();
+                $(target).collapse("hide");
+                return;
+            }
+
             pending_mobile_nav_hash = ($link.attr("href") || "").replace(/\?.*/, "");
 
             // Expand the branch now; its children may still be loading.
-            var target = $toggle.attr("data-target");
             if (target) {
                 showCollapsed(target);
             }
