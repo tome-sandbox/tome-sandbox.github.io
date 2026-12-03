@@ -101,6 +101,67 @@ var nav_state = { section: null, active: null, data_key: null };
 // drawer open.  Leaf links always close it.
 var pending_mobile_nav_hash = null;
 
+function browseData()
+{
+    return getData() && getData().browse;
+}
+
+function navClassesData()
+{
+    var data = getData(),
+        browse = browseData();
+
+    if (!browse || !browse.classes) {
+        return data.classes;
+    }
+
+    var class_list = [];
+    for (var i = 0; i < browse.classes.length; i++) {
+        var cls = browse.classes[i],
+            subclasses = [];
+        for (var j = 0; j < cls.children.length; j++) {
+            subclasses.push({
+                short_name: cls.children[j].short_name,
+                display_name: cls.children[j].display_name
+            });
+        }
+        class_list.push({
+            short_name: cls.short_name,
+            display_name: cls.display_name,
+            subclass_list: subclasses
+        });
+    }
+    return { class_list: class_list };
+}
+
+function navRacesData()
+{
+    var data = getData(),
+        browse = browseData();
+
+    if (!browse || !browse.races) {
+        return data.races;
+    }
+
+    var race_list = [];
+    for (var i = 0; i < browse.races.length; i++) {
+        var race = browse.races[i],
+            subraces = [];
+        for (var j = 0; j < race.children.length; j++) {
+            subraces.push({
+                short_name: race.children[j].short_name,
+                display_name: race.children[j].display_name
+            });
+        }
+        race_list.push({
+            short_name: race.short_name,
+            display_name: race.display_name,
+            subrace_list: subraces
+        });
+    }
+    return { race_list: race_list };
+}
+
 /**Renders the browse navigation for a section from the current data.
  *
  * `active` identifies the branch to expand, for example
@@ -123,15 +184,23 @@ function renderNav(section, active)
         return;
     }
 
+    if (!browseData()) {
+        loadDataIfNeeded('browse', function() {
+            renderNav(section, active);
+        });
+        return;
+    }
+
     // Keep the existing nav DOM when only the active route changed.  Rebuilding
     // it destroys open branches, which makes them flash closed and re-open.
     if (rebuild) {
         if (section === 'talents') {
             $nav.html(Handlebars.templates.talent_by_type_nav(getData()));
+            fillAllNavTalents();
         } else if (section === 'classes') {
-            $nav.html(Handlebars.templates.class_nav(getData().classes));
+            $nav.html(Handlebars.templates.class_nav(navClassesData()));
         } else if (section === 'races') {
-            $nav.html(Handlebars.templates.race_nav(getData().races));
+            $nav.html(Handlebars.templates.race_nav(navRacesData()));
         } else {
             $nav.empty();
             return;
@@ -139,7 +208,6 @@ function renderNav(section, active)
     }
 
     if (section === 'talents' && active.category) {
-        fillNavTalents(tome, active.category);
         showCollapsed("#nav-" + toHtmlId(active.category));
     } else if (section === 'classes' && active.cls) {
         showCollapsed("#nav-" + toHtmlId(active.cls));
@@ -907,6 +975,10 @@ function loadData(data_file, success) {
 // in-progress request avoids loading (and overwriting) the same data twice.
 var root_loads = {};
 
+// In-progress section loads.  Expanding a branch starts its load immediately,
+// and the route may request the same file at the same time.
+var data_loads = {};
+
 /**Loads a section of JSON data into the tome object if needed, then executes
  * the success function handler.
  *
@@ -915,7 +987,7 @@ var root_loads = {};
  * success(tome.talents.chronomancy).
  */
 function loadDataIfNeeded(data_file, success) {
-    var parts, last_part, tome_part,
+    var parts, last_part, tome_part, load_key,
         data_key = versions.current + '-' + masteries.current;
 
     // Special case: No data has been loaded at all.
@@ -973,9 +1045,21 @@ function loadDataIfNeeded(data_file, success) {
     }
 
     if (!tome_part[last_part]) {
+        load_key = data_key + '::' + data_file;
+        if (data_loads[load_key]) {
+            data_loads[load_key].push(success);
+            return;
+        }
+
+        data_loads[load_key] = [success];
         loadData(data_file, function(data) {
+            var callbacks = data_loads[load_key];
+            delete data_loads[load_key];
+
             tome_part[last_part] = data;
-            success(data);
+            for (var i = 0; i < callbacks.length; i++) {
+                callbacks[i](data);
+            }
         });
     } else {
         success(tome_part[last_part]);
@@ -1038,14 +1122,21 @@ $(function() {
     // Browse branch links (categories, classes, races) should navigate behind
     // the mobile drawer instead of dismissing it.  Leaf links still dismiss it.
     $("#side-nav").on("click", "a", function(e) {
-        var $link = $(this);
+        var $link = $(this),
+            $toggle = $link.find("[data-toggle='collapse']");
 
         pending_mobile_nav_hash = null;
         if ($(e.target).closest("[data-toggle='collapse']").length) {
             return;
         }
-        if ($link.find("[data-toggle='collapse']").length) {
+        if ($toggle.length) {
             pending_mobile_nav_hash = ($link.attr("href") || "").replace(/\?.*/, "");
+
+            // Expand the branch now; its children may still be loading.
+            var target = $toggle.attr("data-target");
+            if (target) {
+                showCollapsed(target);
+            }
         }
     });
 
@@ -1058,7 +1149,8 @@ $(function() {
         var category = this.id.replace(/^nav-/, ''),
             talents = getData() && getData().talents;
 
-        if (talents && talents[category]) {
+        if ($("#nav-" + category).children().length ||
+                (talents && talents[category])) {
             return;
         }
 

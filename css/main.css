@@ -246,6 +246,14 @@ a.anchor
         margin-top: 0;
         background: #272b30;
     }
+
+    /* The header tools are absolutely positioned against this element.  Keep
+     * the floated heading inside it now that the browse tabs no longer give
+     * it height. */
+    .page-header
+    {
+        display: flow-root;
+    }
 }
 
 #side-nav a {

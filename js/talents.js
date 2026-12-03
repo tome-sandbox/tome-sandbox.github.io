@@ -5,17 +5,43 @@ function talentImgError(image) {
     return true;
 }
 
+function browseTalentTypes(category) {
+    var browse = getData() && getData().browse,
+        talents = browse && browse.talents;
+
+    return talents && talents[masteries.current] &&
+        talents[masteries.current][category];
+}
+
 function fillNavTalents(tome, category) {
     var $el = $("#nav-" + category),
-        talent_types = getData().talents[category];
-    if ($.trim($el.html())) {
-        // Nav already exists; no need to do more.
+        talent_types = browseTalentTypes(category) ||
+            (getData().talents && getData().talents[category]);
+
+    if (!talent_types || $.trim($el.html())) {
+        // Nav already exists (or data isn't available yet).
         return;
     }
 
     for (var i = 0; i < talent_types.length; i++) {
         $el.append('<li><a href="#talents/' + toUnsafeHtmlId(talent_types[i].type) + currentQuery() + '">' + toTitleCase(talent_types[i].name + '</a></li>'));
         // "type" happens to be category/name, which is what we want for routing
+    }
+}
+
+function fillAllNavTalents() {
+    var browse = getData() && getData().browse,
+        talents = browse && browse.talents &&
+            browse.talents[masteries.current];
+
+    if (!talents) {
+        return;
+    }
+
+    for (var category in talents) {
+        if (talents.hasOwnProperty(category)) {
+            fillNavTalents(tome, category);
+        }
     }
 }
 
