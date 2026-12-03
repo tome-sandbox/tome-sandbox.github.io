@@ -1735,10 +1735,9 @@ $(function() {
         if ($toggle.length) {
             var target = $toggle.attr("data-target");
 
-            // In the talent tree, clicking an already-expanded category
-            // collapses it instead of navigating to the category page.
-            if (target && $link.closest("#nav-talents").length &&
-                    $(target).hasClass("in")) {
+            // Clicking an already-expanded branch collapses it instead of
+            // navigating to the category, class, or race page.
+            if (target && $(target).hasClass("in")) {
                 e.preventDefault();
                 $(target).collapse("hide");
                 return;
