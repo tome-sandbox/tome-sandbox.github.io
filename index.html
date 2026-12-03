@@ -1,54 +1,27 @@
 <!DOCTYPE html>
-<!--[if lt IE 7]>      <html class="no-js lt-ie9 lt-ie8 lt-ie7"> <![endif]-->
-<!--[if IE 7]>         <html class="no-js lt-ie9 lt-ie8"> <![endif]-->
-<!--[if IE 8]>         <html class="no-js lt-ie9"> <![endif]-->
-<!--[if gt IE 8]><!--> <html class="no-js"> <!--<![endif]-->
+<html lang="en">
     <head>
         <meta charset="utf-8">
-        <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
         <title>ToME Tips</title>
-        <meta name="description" content="">
+        <meta name="description" content="Talent, class, and race spoilers for Tales of Maj'Eyal.">
+        <meta name="theme-color" content="#272b30">
         <meta name="viewport" content="width=device-width">
+        <meta property="og:title" content="ToME Tips">
+        <meta property="og:description" content="Talent, class, and race spoilers for Tales of Maj'Eyal.">
+        <meta property="og:type" content="website">
+        <meta property="og:url" content="https://tometips.github.io/">
+        <meta name="twitter:card" content="summary">
 
-        <!-- FIXME: Place favicon.ico and apple-touch-icon.png in the root directory -->
+        <link rel="icon" href="favicon.svg" type="image/svg+xml">
 
         <link rel="stylesheet" href="css/normalize.css">
         <link rel="stylesheet" href="css/bootstrap.min.css">
 
-        <link rel="stylesheet" href="css/font-awesome.min.css">
+        <link rel="stylesheet" href="css/font-awesome-subset.css">
 
         <link rel="stylesheet" href="css/main.css">
-        <script src="js/vendor/modernizr-2.6.2.min.js"></script>
-
-        <script type='text/javascript'>
-          var googletag = googletag || {};
-          googletag.cmd = googletag.cmd || [];
-          (function() {
-            var gads = document.createElement('script');
-            gads.async = true;
-            gads.type = 'text/javascript';
-            var useSSL = 'https:' == document.location.protocol;
-            gads.src = (useSSL ? 'https:' : 'http:') +
-              '//www.googletagservices.com/tag/js/gpt.js';
-            var node = document.getElementsByTagName('script')[0];
-            node.parentNode.insertBefore(gads, node);
-          })();
-        </script>
-
-        <script type='text/javascript'>
-          googletag.cmd.push(function() {
-            ad_slot = googletag.defineSlot('/93656279/tome1', [160, 600], 'div-gpt-ad-1458924876732-0').addService(googletag.pubads());
-            //googletag.pubads().enableSingleRequest();
-            googletag.enableServices();
-          });
-        </script>
-
     </head>
     <body>
-        <!--[if lt IE 7]>
-            <p class="chromeframe">You are using an <strong>outdated</strong> browser. Please <a href="http://browsehappy.com/">upgrade your browser</a> or <a href="http://www.google.com/chromeframe/?redirect=true">activate Google Chrome Frame</a> to improve your experience.</p>
-        <![endif]-->
-
         <nav id="side-nav-container" aria-label="Browse">
             <div class="side-nav-header">
                 <ul class="nav nav-pills browse-tabs">
@@ -94,19 +67,9 @@
                 </div>
             </div>
 
-            <!-- ToME Tips Sidebar -->
-            <ins id="sidebar-ad">
-                <!-- /93656279/tome1 -->
-                <div id='div-gpt-ad-1458924876732-0' style='height:600px; width:160px;'>
-                <script type='text/javascript'>
-                googletag.cmd.push(function() { googletag.display('div-gpt-ad-1458924876732-0'); });
-                </script>
-                </div>
-            </ins>
-
             <div id="content">Loading...</div>
 
-            <div id="footer">Game art and text from <a href="http://te4.org/" target="_blank">ToME</a>. Some icons by <a href="http://glyphicons.com/" target="_blank">Glyphicons</a>.</div>
+            <div id="footer">Game art and text from <a href="http://te4.org/" target="_blank" rel="noopener">ToME</a>. Some icons by <a href="https://fontawesome.com/" target="_blank" rel="noopener">Font Awesome</a>.</div>
         </div>
 
         <div id="news" class="hidden">
@@ -226,7 +189,7 @@
         </div>
 
         <script src="js/vendor/jquery-3.7.1.min.js"></script>
-        <script src="js/vendor/underscore-1.4.4.min.js"></script>
+        <script src="js/vendor/underscore-1.13.7.min.js"></script>
         <script src="js/vendor/handlebars.runtime.min.js"></script>
 
         <script src="js/vendor/bootstrap-3.4.1.min.js"></script>
@@ -247,12 +210,5 @@
         <script src="js/talents.js"></script>
         <script src="js/classes.js"></script>
         <script src="js/races.js"></script>
-
-        <script>
-            var _gaq=[['_setAccount','UA-7101995-3'],['_trackPageview']];
-            (function(d,t){var g=d.createElement(t),s=d.getElementsByTagName(t)[0];
-            g.src='//www.google-analytics.com/ga.js';
-            s.parentNode.insertBefore(g,s)}(document,'script'));
-        </script>
     </body>
 </html>

@@ -327,7 +327,6 @@ function indexByHtmlId(obj, property) {
 
 /**Marks up inline links to the ToME wiki */
 function markupHintLinks() {
-    // TODO: Try FontAwesome instead. I think it might look nicer than glyphicon here.
     $('.hint-link[target!=_blank]').append(' <span class="fa fa-external-link"></span>')
         .attr('target', '_blank');
 }
@@ -953,7 +952,6 @@ function initializeRoutes() {
     hasher.prependHash = '';
     hasher.initialized.add(parseHash);
     hasher.changed.add(parseHash);
-    if (googletag && googletag.pubads) hasher.changed.add(function() { googletag.pubads().refresh([ad_slot]) });
     hasher.init();
 }
 
@@ -1169,13 +1167,6 @@ $(function() {
     masteries.init($(".mastery-dropdown"), $(".mastery-dropdown-container"));
     configureImgSize();
     $('.tt-dropdown-menu').width($('#content-header .header-tools').width());
-
-    // Track Google Analytics as we navigate from one subpage / hash link to another.
-    // Based on http://stackoverflow.com/a/4813223/25507
-    // Really old browsers don't support hashchange.  A plugin is available, but I don't really care right now.
-    $(window).on('hashchange', function() {
-        _gaq.push(['_trackPageview', location.pathname + location.search + location.hash]);
-    });
 
     // We explicitly do NOT use var, for now, to facilitate inspection in Firebug.
     // (Our route handlers and such currently also rely on tome being global.)

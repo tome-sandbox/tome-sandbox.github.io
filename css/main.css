@@ -62,17 +62,6 @@ textarea {
 }
 
 /* ==========================================================================
-   Chrome Frame prompt
-   ========================================================================== */
-
-.chromeframe {
-    margin: 0.2em 0;
-    background: #ccc;
-    color: #000;
-    padding: 0.2em 0;
-}
-
-/* ==========================================================================
    ToME Tips styles - main/top-level
    ========================================================================== */
 
@@ -107,18 +96,6 @@ body
     position: relative;
     min-width: 0;
     padding: 0 15px;
-}
-
-#content
-{
-    padding-right: 160px;
-}
-
-#sidebar-ad
-{
-    position: absolute;
-    right: 0;
-    top: 120px;
 }
 
 .side-nav-header
@@ -729,16 +706,6 @@ table.old-new .diff-ins-block {
         display: block;
         color: #c8c8c8;
         opacity: 1;
-    }
-
-    #content
-    {
-        padding-right: 0;
-    }
-
-    #sidebar-ad
-    {
-        display: none;
     }
 
     /* Let the toolbar stick to the viewport without making the whole,
