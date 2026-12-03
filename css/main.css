@@ -190,12 +190,12 @@ a.anchor
     position: relative;
     top: 0;
     visibility: hidden;
-    scroll-margin-top: 70px;
+    scroll-margin-top: var(--anchor-offset, 70px);
 }
 
 #content a[id^="talents/"]
 {
-    scroll-margin-top: 70px;
+    scroll-margin-top: var(--anchor-offset, 70px);
 }
 
 @media (min-width: 992px)
@@ -656,6 +656,40 @@ table.old-new .diff-ins-block {
     font-weight: normal;
 }
 
+@media (max-width: 991px)
+{
+    /* Keep the stat list aligned with the rest of the content instead of
+     * hanging it off the left edge. */
+    .stats dl {
+        margin-left: 0;
+    }
+}
+
+@media (max-width: 767px)
+{
+    /* Match the desktop layout: a right-aligned label column and values lined
+     * up in a second column, with the colons in a straight vertical line. */
+    .stats dl,
+    dl.stats {
+        display: grid;
+        grid-template-columns: 10em minmax(0, 1fr);
+        column-gap: 10px;
+        margin-bottom: 0.5em;
+    }
+
+    .stats dt,
+    dl.stats dt {
+        font-weight: normal;
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    .stats dd,
+    dl.stats dd {
+        margin-left: 0;
+    }
+}
+
 .stat-bonus, .stat-penalty {
     font-weight: bold;
 }
@@ -895,7 +929,7 @@ table.old-new .diff-ins-block {
     a.anchor,
     #content a[id^="talents/"]
     {
-        scroll-margin-top: 70px;
+        scroll-margin-top: var(--anchor-offset, 70px);
     }
 }
 

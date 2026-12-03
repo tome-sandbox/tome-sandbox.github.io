@@ -76,6 +76,26 @@ function scrollToTop()
     window.scrollTo(0, 0);
 }
 
+/**Updates the offset that keeps anchor targets below the sticky header.
+ *
+ * The mobile toolbar is much taller than the desktop header because the search
+ * field gets its own row, so a fixed scroll-margin-top is not enough.
+ */
+function updateAnchorOffset()
+{
+    var header = document.getElementById('content-header'),
+        tools = document.querySelector('.header-tools'),
+        offset = 0;
+
+    if (header && window.getComputedStyle(header).position === 'sticky') {
+        offset = header.getBoundingClientRect().height;
+    } else if (tools && window.getComputedStyle(tools).position === 'sticky') {
+        offset = tools.getBoundingClientRect().height;
+    }
+
+    document.documentElement.style.setProperty('--anchor-offset', Math.ceil(offset + 10) + 'px');
+}
+
 function scrollToId()
 {
     var id = locationHashNoQuery().replace(/^#/, '');
@@ -89,6 +109,7 @@ function scrollToId()
 
     var target = document.getElementById(id);
     if (target && target.scrollIntoView) {
+        updateAnchorOffset();
         target.scrollIntoView();
     }
 }
@@ -1640,6 +1661,12 @@ $(function() {
         }
     });
 
+    // The Races / Classes / Talents tabs rebuild the browse tree.  Keep the
+    // mobile drawer open so the user can browse what they just selected.
+    $(".browse-tabs").on("click", "a", function() {
+        pending_mobile_nav_hash = ($(this).attr("href") || "").replace(/\?.*/, "");
+    });
+
     // Hack: Clicking the expand / collapse within an <a> doesn't trigger the <a>.
     $("#side-nav").on("click", ".dropdown", function(e) {
         e.preventDefault();
@@ -1694,6 +1721,9 @@ $(function() {
     versions.init($(".ver-dropdown"), $(".ver-dropdown-container"));
     masteries.init($(".mastery-dropdown"), $(".mastery-dropdown-container"));
     configureImgSize();
+
+    updateAnchorOffset();
+    $(window).on("resize orientationchange", updateAnchorOffset);
 
     // We explicitly do NOT use var, for now, to facilitate inspection in Firebug.
     // (Our route handlers and such currently also rely on tome being global.)
