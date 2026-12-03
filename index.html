@@ -52,7 +52,11 @@
 
         <nav id="side-nav-container" aria-label="Browse">
             <div class="side-nav-header">
-                <span>Browse</span>
+                <ul class="nav nav-pills browse-tabs">
+                    <li><a data-base-href="#races">Races</a></li>
+                    <li><a data-base-href="#classes">Classes</a></li>
+                    <li><a data-base-href="#talents">Talents</a></li>
+                </ul>
                 <button type="button" class="side-nav-close close" aria-label="Close browse menu">&times;</button>
             </div>
             <div id="side-nav"></div>
@@ -62,16 +66,6 @@
         <div id="content-container">
             <div id="content-header" class="page-header">
                 <h1><a href="#">ToME Tips</a></h1>
-
-                <button type="button" class="mobile-browse-toggle btn btn-default btn-sm" aria-controls="side-nav" aria-expanded="false">
-                    <span class="fa fa-list"></span> Browse
-                </button>
-
-                <ul class="nav nav-pills">
-                    <li><a data-base-href="#races">Races</a></li>
-                    <li><a data-base-href="#classes">Classes</a></li>
-                    <li><a data-base-href="#talents">Talents</a></li>
-                </ul>
 
                 <div class="header-tools">
                     <input class="typeahead" type="text" placeholder="Search...">
@@ -95,6 +89,9 @@
                             <li><a class="dropdown-option option-img-size" data-img-size="64">Large icons</a></li>
                         </ul>
                     </span>
+                    <button type="button" class="mobile-browse-toggle btn btn-default btn-sm" aria-controls="side-nav" aria-expanded="false">
+                        <span class="fa fa-list"></span> Browse
+                    </button>
                 </div>
             </div>
 

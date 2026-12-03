@@ -123,16 +123,45 @@ body
 
 .side-nav-header
 {
+    position: sticky;
+    top: 0;
+    z-index: 10;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: 15px 0 10px;
+    gap: 8px;
+    margin: 0 -15px;
+    padding: 15px 15px 10px;
     border-bottom: 1px solid #1c1e22;
-    font-size: 18px;
+    background: #272b30;
+}
+
+.browse-tabs
+{
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-bottom: 0;
+}
+
+.browse-tabs > li
+{
+    float: none;
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.browse-tabs > li > a
+{
+    padding: 4px 0;
+    font-size: 12px;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
 }
 
 .side-nav-close
 {
+    flex: 0 0 auto;
     display: none;
 }
 
@@ -731,7 +760,8 @@ table.old-new .diff-ins-block {
     .mobile-browse-toggle
     {
         display: inline-block;
-        margin: 0 0 10px 0;
+        margin: 0 0 0 8px;
+        vertical-align: middle;
     }
 
     a.anchor,
