@@ -196,8 +196,6 @@ function renderNav(section, active)
             nav_state.data_key !== data_key ||
             !$nav.children().length;
 
-    nav_state = { section: section || null, active: active, data_key: data_key };
-
     if (!section || !getData()) {
         $nav.empty();
         return;
@@ -209,6 +207,11 @@ function renderNav(section, active)
         });
         return;
     }
+
+    // Only record the new state once we have the data needed to render.
+    // Recording it before the browse data loads made the retry think the nav
+    // was already up to date, leaving the previous version's tree on screen.
+    nav_state = { section: section || null, active: active, data_key: data_key };
 
     // Keep the existing nav DOM when only the active route changed.  Rebuilding
     // it destroys open branches, which makes them flash closed and re-open.
@@ -342,6 +345,35 @@ function toUnsafeHtmlId(s)
  */
 function indexByHtmlId(obj, property) {
     return _.object(_.map(obj, function(elem) { return [ toHtmlId(elem[property]), elem ]; }));
+}
+
+/**Copies text to the clipboard, with a fallback for non-secure contexts. */
+function copyTextToClipboard(text, onDone) {
+    function fallback() {
+        var $textarea = $('<textarea>').val(text).css({
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            opacity: 0
+        });
+        $('body').append($textarea);
+        $textarea[0].select();
+        try {
+            document.execCommand('copy');
+        } catch (e) {
+            // Nothing else to try.
+        }
+        $textarea.remove();
+        if (onDone) {
+            onDone();
+        }
+    }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(onDone, fallback);
+    } else {
+        fallback();
+    }
 }
 
 /**Marks up inline links to the ToME wiki */
@@ -1633,6 +1665,24 @@ $(function() {
     // See http://stackoverflow.com/a/10801889/25507
     $(document).ajaxStart(function() { $("html").addClass("wait"); });
     $(document).ajaxStop(function() { $("html").removeClass("wait"); });
+
+    // DLC source files aren't in the mirror repository, so copy their path
+    // inside the DLC's data directory instead of linking to them.
+    $("html").on("click", ".copy-dlc-filename", function(e) {
+        e.preventDefault();
+        var $link = $(this),
+            filename = $link.attr("data-filename");
+        if (!filename) {
+            return;
+        }
+        copyTextToClipboard(filename, function() {
+            var original = $link.text();
+            $link.text("copied!");
+            window.setTimeout(function() {
+                $link.text(original);
+            }, 1000);
+        });
+    });
 
     // Clicking on a ".clickable" element triggers the <a> within it.
     $("html").on("click", ".clickable", function(e) {

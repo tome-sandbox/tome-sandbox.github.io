@@ -224,12 +224,25 @@ a.anchor
         background: #272b30;
     }
 
-    /* The header tools are absolutely positioned against this element.  Keep
-     * the floated heading inside it now that the browse tabs no longer give
-     * it height. */
+    /* Center the heading and header tools vertically in the header bar. */
     .page-header
     {
-        display: flow-root;
+        display: flex;
+        align-items: center;
+        padding-top: 9px;
+    }
+
+    .page-header h1
+    {
+        float: none;
+        margin: 0 20px 0 0;
+    }
+
+    .header-tools
+    {
+        position: static;
+        margin-left: auto;
+        padding-bottom: 0;
     }
 }
 
@@ -872,6 +885,7 @@ table.old-new .diff-ins-block {
     {
         float: none;
         margin: 0 0 10px 0;
+        padding-top: 10px;
     }
 
     .header-tools
