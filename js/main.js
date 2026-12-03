@@ -97,6 +97,10 @@ function scrollToId()
 
 var nav_state = { section: null, active: null, data_key: null };
 
+// Hash of a browse branch link whose navigation should leave the mobile
+// drawer open.  Leaf links always close it.
+var pending_mobile_nav_hash = null;
+
 /**Renders the browse navigation for a section from the current data.
  *
  * `active` identifies the branch to expand, for example
@@ -863,8 +867,15 @@ function initializeRoutes() {
     };
 
     function parseHash(new_hash, old_hash) {
-        // The mobile browse panel overlays the page; close it on navigation.
-        closeMobileNav();
+        // Keep the mobile drawer open when its own branch link was clicked.
+        // Leaf links and all other navigation close it.
+        var keep_mobile_nav_open = pending_mobile_nav_hash &&
+            pending_mobile_nav_hash === locationHashNoQuery();
+
+        pending_mobile_nav_hash = null;
+        if (!keep_mobile_nav_open) {
+            closeMobileNav();
+        }
 
         if (!versions.redirectMasterToDefault()) {
             crossroads.parse(new_hash);
@@ -1022,6 +1033,20 @@ $(function() {
     // Hack: Clicking the expand / collapse within an <a> doesn't trigger the <a>.
     $("#side-nav").on("click", ".dropdown", function(e) {
         e.preventDefault();
+    });
+
+    // Browse branch links (categories, classes, races) should navigate behind
+    // the mobile drawer instead of dismissing it.  Leaf links still dismiss it.
+    $("#side-nav").on("click", "a", function(e) {
+        var $link = $(this);
+
+        pending_mobile_nav_hash = null;
+        if ($(e.target).closest("[data-toggle='collapse']").length) {
+            return;
+        }
+        if ($link.find("[data-toggle='collapse']").length) {
+            pending_mobile_nav_hash = ($link.attr("href") || "").replace(/\?.*/, "");
+        }
     });
 
     // Talent categories are loaded on demand the first time they're expanded.
