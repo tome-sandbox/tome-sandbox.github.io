@@ -966,7 +966,7 @@ function loadData(data_file, success) {
     $.ajax({
         url: url + '.json',
         dataType: "json"
-    }).success(success);
+    }).done(success);
     // FIXME: Error handling
 }
 
