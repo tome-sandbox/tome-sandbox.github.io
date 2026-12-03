@@ -278,7 +278,7 @@ function showCollapsed(html_id, disable_transitions)
     // Hack: Update "collapsed" class, since Bootstrap doesn't seem to do it
     // for us (unless, presumably, we use data-parent for full-blown accordion
     // behavior, and I don't really want to do that).
-    $("[data-target=" + html_id + "]").removeClass('collapsed');
+    $('[data-target="' + html_id + '"]').removeClass('collapsed');
 }
 
 var options = {
