@@ -501,11 +501,13 @@ function configureImgSize() {
 
 var siteSearch = (function() {
     var categories = [
-        // Race and class descriptions are long flavor text; matching against
-        // them produces noisy results for unrelated queries.
+        // Race, class, and talent-category descriptions are flavor text;
+        // matching against them produces noisy results for unrelated queries.
+        // Talent descriptions are category paths and tiers, which are useful
+        // to search (e.g. "age of dusk" finds talents from spell/age-of-dusk).
         { key: 'races', label: 'Races', searchDesc: false },
         { key: 'classes', label: 'Classes', searchDesc: false },
-        { key: 'talents-types', label: 'Talent Categories', searchDesc: true },
+        { key: 'talents-types', label: 'Talent Categories', searchDesc: false },
         { key: 'talents', label: 'Talents', searchDesc: true }
     ];
     var categoryOrder = {};
@@ -857,7 +859,11 @@ var siteSearch = (function() {
 
                 if (entry.desc) {
                     desc.className = 'search-result-desc';
-                    appendHighlighted(desc, entry.desc, tokens);
+                    if (entry.searchDesc) {
+                        appendHighlighted(desc, entry.desc, tokens);
+                    } else {
+                        desc.textContent = entry.desc;
+                    }
                     link.appendChild(desc);
                 }
 
