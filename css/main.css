@@ -334,45 +334,164 @@ h3 img {
 }
 
 /* ==========================================================================
-   Search dropdown (Twitter typeahead.js) styles.  Some of these are manually
-   copied from dropdown-menu.  TODO: Use LESS or Sass to remove duplication.
+   Site search
    ========================================================================== */
 
-.tt-dropdown-menu {
-    background-clip: padding-box;
-    background-color: #3a3f44;
-    border: 1px solid rgba(0, 0, 0, 0.15);
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.176);
+.site-search {
+    position: relative;
+    display: inline-block;
+    width: 230px;
+    margin-right: 4px;
+    text-align: left;
+    vertical-align: middle;
 }
 
-.tt-dropdown-menu h4, .tt-dropdown-menu a {
-    padding: 0 5px;
-}
-
-/* Based on .dropdown-header */
-.tt-dropdown-menu h4
-{
-    color: #7a8288;
-    text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.3);
-}
-
-.tt-suggestion .description {
-    font-style: italic;
+.site-search-input {
+    width: 100%;
+    height: 30px;
+    padding: 4px 32px 4px 11px;
     color: #c8c8c8;
+    background: #1c1e22;
+    border: 1px solid #3a3f44;
+    border-radius: 15px;
+    font-size: 14px;
+    line-height: 20px;
+    outline: none;
+    transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    -webkit-appearance: none;
+    appearance: none;
 }
 
-.tt-suggestion .description strong.tt-highlight {
-    font-weight: normal;
+.site-search-input::-webkit-search-cancel-button,
+.site-search-input::-webkit-search-decoration {
+    display: none;
 }
 
-.tt-suggestion a {
+.site-search-input::placeholder {
+    color: #7a8288;
+}
+
+.site-search-input:focus {
+    background: #20242a;
+    border-color: #009e96;
+    box-shadow: 0 0 0 3px rgba(0, 158, 150, 0.2);
+}
+
+.site-search-clear {
+    position: absolute;
+    top: 50%;
+    right: 5px;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    color: #9aa2aa;
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    font-size: 19px;
+    line-height: 22px;
+    cursor: pointer;
+    transform: translateY(-50%);
+}
+
+.site-search-clear:hover,
+.site-search-clear:focus {
+    color: #fff;
+    background: #3e444b;
+    outline: none;
+}
+
+.site-search-results {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 1000;
+    width: 360px;
+    max-width: calc(100vw - 30px);
+    max-height: min(70vh, 560px);
+    padding: 4px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    background: #2f343a;
+    border: 1px solid #434a52;
+    border-radius: 10px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    scrollbar-width: thin;
+}
+
+.site-search-results[hidden] {
+    display: none;
+}
+
+.search-group-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 7px 10px 5px;
+    color: #7a8288;
+    background: #2f343a;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.search-result {
     display: block;
-    padding: 0 5px;
+    padding: 8px 10px;
+    color: #c8c8c8;
+    border-radius: 6px;
+    text-decoration: none;
+    touch-action: manipulation;
 }
 
-.tt-suggestion a:hover {
-    background: #272b30;
+.search-result:hover,
+.search-result.is-active {
+    color: #fff;
+    background: #3e444b;
     text-decoration: none;
+}
+
+.search-result:focus-visible {
+    outline: 2px solid #009e96;
+    outline-offset: -2px;
+}
+
+.search-result-name {
+    display: block;
+    color: #f2f2f2;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.search-result-desc {
+    display: -webkit-box;
+    margin-top: 1px;
+    overflow: hidden;
+    color: #a8b0b8;
+    font-size: 12px;
+    line-height: 1.35;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.search-result:hover .search-result-desc,
+.search-result.is-active .search-result-desc {
+    color: #d4d9dd;
+}
+
+.site-search-results mark {
+    padding: 0;
+    color: #35d6c9;
+    background: transparent;
+    font-weight: inherit;
+}
+
+.search-message {
+    padding: 16px 12px;
+    color: #9aa2aa;
+    text-align: center;
 }
 
 /* ==========================================================================
@@ -726,10 +845,44 @@ table.old-new .diff-ins-block {
         position: sticky;
         top: 0;
         z-index: 100;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
         margin: 0 -15px;
         padding: 8px 15px;
         border-bottom: 1px solid #1c1e22;
         background: #272b30;
+    }
+
+    .site-search
+    {
+        order: -1;
+        flex: 1 1 100%;
+        width: 100%;
+        margin: 0 0 2px;
+    }
+
+    /* 16px keeps iOS Safari from zooming the page when the field is focused. */
+    .site-search-input
+    {
+        height: 38px;
+        padding: 6px 36px 6px 12px;
+        border-radius: 19px;
+        font-size: 16px;
+    }
+
+    .site-search-clear
+    {
+        right: 6px;
+        width: 28px;
+        height: 28px;
+    }
+
+    .site-search-results
+    {
+        width: 100%;
+        max-height: calc(100vh - 130px);
     }
 
     .mobile-browse-toggle

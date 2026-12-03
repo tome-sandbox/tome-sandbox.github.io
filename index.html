@@ -40,7 +40,12 @@
                 <h1><a href="#">ToME Tips</a></h1>
 
                 <div class="header-tools">
-                    <input class="typeahead" type="text" placeholder="Search...">
+                    <div class="site-search" role="search">
+                        <input class="site-search-input" type="search" placeholder="Search..." aria-label="Search ToME Tips" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="site-search-results">
+                        <button class="site-search-clear" type="button" aria-label="Clear search" hidden>&times;</button>
+                        <div class="site-search-results" id="site-search-results" role="listbox" aria-label="Search results" hidden></div>
+                        <div class="site-search-status sr-only" role="status" aria-live="polite"></div>
+                    </div>
                     <span class="ver-dropdown-container hidden">
                         Version:
                         <select class="ver-dropdown">
@@ -199,7 +204,6 @@
         <script src="js/vendor/hasher.min.js"></script>
 
         <script src="js/vendor/jquery.cookie.js"></script>
-        <script src="js/vendor/typeahead.bundle.js"></script>
 
         <script src="js/plugins.js"></script>
 
